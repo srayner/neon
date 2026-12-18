@@ -7,8 +7,18 @@ import type {
   ApiResponse,
   ContainerStatus,
   ContainerInfo,
+  StopRequest,
 } from "@neon/shared";
 import type { ServiceStatus, ServiceType } from "@prisma/client";
+import {
+  COMPOSE_PROJECT_LABEL,
+  COMPOSE_SERVICE_LABEL,
+  NEON_NAME_LABEL,
+  NEON_TYPE_LABEL,
+  extractVersionFromTags,
+  representativeContainer,
+} from "@/lib/agent/services";
+import { processContainerReport } from "@/lib/alerts/containers";
 
 // Map shared ContainerStatus to Prisma ContainerStatus enum
 function mapContainerStatus(
@@ -29,13 +39,9 @@ function mapContainerStatus(
 }
 
 // Docker Compose label keys
-const COMPOSE_PROJECT_LABEL = "com.docker.compose.project";
-const COMPOSE_SERVICE_LABEL = "com.docker.compose.service";
 const COMPOSE_DEPENDS_ON_LABEL = "com.docker.compose.depends_on";
 
 // Neon label keys
-const NEON_TYPE_LABEL = "neon.type";
-const NEON_NAME_LABEL = "neon.name";
 const NEON_DESCRIPTION_LABEL = "neon.description";
 const NEON_DEPENDS_ON_LABEL = "neon.depends_on";
 const NEON_DEPENDS_ON_OPTIONAL_LABEL = "neon.depends_on.optional";
@@ -181,44 +187,6 @@ function calculateServiceStatus(containers: ContainerInfo[]): ServiceStatus {
   return "degraded";
 }
 
-/**
- * Extract a clean version number from Docker image tags
- * Examples:
- *   ["mysql:8.0.15", "mysql:8", "mysql:latest"] -> "8.0.15"
- *   ["nginx:1.25.3-alpine", "nginx:latest"] -> "1.25.3"
- *   ["redis:7.2-bookworm", "redis:7", "redis:latest"] -> "7.2"
- */
-function extractVersionFromTags(imageTags: string[]): string | null {
-  if (!imageTags || imageTags.length === 0) return null;
-
-  // Extract tag portions (after the colon)
-  const tags = imageTags
-    .map((t) => t.split(":")[1])
-    .filter(Boolean)
-    .filter((t) => t !== "latest");
-
-  if (tags.length === 0) return null;
-
-  // Score each tag by specificity (more version segments = more specific)
-  const scoredTags = tags.map((tag) => {
-    // Extract version number pattern, ignoring any suffix
-    const versionMatch = tag.match(/^v?(\d+(?:\.\d+)*)/);
-    if (!versionMatch) return { score: 0, version: null };
-
-    const version = versionMatch[1];
-    const segments = version.split(".").length;
-
-    return { score: segments, version };
-  });
-
-  // Sort by score descending (most specific first)
-  scoredTags.sort((a, b) => b.score - a.score);
-
-  // Return the most specific version
-  const best = scoredTags.find((t) => t.version);
-  return best?.version || null;
-}
-
 export async function POST(request: NextRequest) {
   try {
     // Verify JWT token
@@ -242,9 +210,9 @@ export async function POST(request: NextRequest) {
 
     // Parse request body
     const body: ContainersReportRequest = await request.json();
-    const { containers } = body;
+    const { containers: reported } = body;
 
-    if (!containers || !Array.isArray(containers)) {
+    if (!reported || !Array.isArray(reported)) {
       return NextResponse.json<ApiResponse>(
         { success: false, error: "Missing containers array" },
         { status: 400 },
@@ -252,7 +220,7 @@ export async function POST(request: NextRequest) {
     }
 
     console.log(
-      `[Agent Containers] Receiving ${containers.length} container(s) from ${serverName}`,
+      `[Agent Containers] Receiving ${reported.length} container(s) from ${serverName}`,
     );
 
     // Each container's stored exit, to keep a stop request the agent no longer
@@ -265,6 +233,17 @@ export async function POST(request: NextRequest) {
         })
       ).map((c) => [c.containerId, c]),
     );
+
+    // The report with the stop request Neon keeps for each exit. Both what is
+    // stored and the container alerts use it, so they agree on whether an
+    // exit was a stop or a crash.
+    const containers: ContainerInfo[] = reported.map((container) => ({
+      ...container,
+      stopRequest: stopRequestToStore(storedExits.get(container.containerId), {
+        finishedAt: container.finishedAt ?? null,
+        stopRequest: container.stopRequest ?? null,
+      }) as StopRequest,
+    }));
 
     // Group containers into services
     const serviceGroups = groupContainersIntoServices(containers);
@@ -285,8 +264,9 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      // Extract version from the first container's image tags
-      const primaryContainer = serviceGroup.containers[0];
+      // The version of the container that stands for the service: during a
+      // deploy both the old and the new container are listed.
+      const primaryContainer = representativeContainer(serviceGroup.containers);
       const version = primaryContainer
         ? extractVersionFromTags(primaryContainer.imageTags)
         : null;
@@ -341,10 +321,7 @@ export async function POST(request: NextRequest) {
           finishedAt: container.finishedAt ? new Date(container.finishedAt) : null,
           oomKilled: container.oomKilled ?? null,
           restartCount: container.restartCount ?? null,
-          stopRequest: stopRequestToStore(storedExits.get(container.containerId), {
-            finishedAt: container.finishedAt ?? null,
-            stopRequest: container.stopRequest ?? null,
-          }),
+          stopRequest: container.stopRequest,
         };
         await prisma.container.upsert({
           where: {
@@ -439,6 +416,14 @@ export async function POST(request: NextRequest) {
         `with ${dependencyCount} dependencies, deleted ${deleteContainersResult.count} container(s) ` +
         `and ${deleteServicesResult.count} service(s) for ${serverName}`,
     );
+
+    // Container alerts (docs/alerts.md section 6). The report is already
+    // saved: an alert failure is logged and doesn't fail it.
+    try {
+      await processContainerReport(serverId, serverName, containers);
+    } catch (error) {
+      console.error("[Agent Containers] Container alerts failed:", error);
+    }
 
     return NextResponse.json<ApiResponse>({
       success: true,

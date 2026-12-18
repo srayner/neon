@@ -6,6 +6,9 @@ import { ALERT_CATALOGUE, type ConditionCode, type EventCode } from './catalogue
 // defined in docs/alerts.md section 5. Each change writes the alert record,
 // its pending notification and its activity entry in one transaction.
 // Notifications are sent only by the scheduled check (notifications.ts).
+//
+// Each function takes an optional transaction, so a caller can make several
+// changes and its own writes succeed or fail together (containers.ts).
 
 /** What an alert is about. `key` is "" for the server itself. */
 export interface AlertSubject {
@@ -49,6 +52,13 @@ function isUniqueViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }
 
+type Tx = Prisma.TransactionClient;
+
+/** Runs `work` in the caller's transaction, or in a new one. */
+function inTransaction<T>(tx: Tx | undefined, work: (tx: Tx) => Promise<T>): Promise<T> {
+  return tx ? work(tx) : prisma.$transaction(work);
+}
+
 function activityFields(subject: AlertSubject) {
   return {
     entityType: subject.entityType,
@@ -60,13 +70,19 @@ function activityFields(subject: AlertSubject) {
 
 /**
  * Opens a condition. Returns the new alert, or null if the same alert is
- * already open for this subject (the database's partial unique index decides,
- * so two simultaneous opens still give one alert).
+ * already open for this subject. The database's partial unique index is the
+ * backstop, so two simultaneous opens still give one alert; inside a caller's
+ * transaction such a clash fails the whole transaction instead.
  */
-export async function openAlert({ code, subject, message, at }: OpenParams) {
+export async function openAlert({ code, subject, message, at }: OpenParams, tx?: Tx) {
   const { severity } = ALERT_CATALOGUE[code];
   try {
-    return await prisma.$transaction(async (tx) => {
+    return await inTransaction(tx, async (tx) => {
+      const already = await tx.alert.findFirst({
+        where: { code, serverId: subject.serverId, subjectKey: subject.key, status: 'open' },
+        select: { id: true },
+      });
+      if (already) return null;
       const alert = await tx.alert.create({
         data: {
           code,
@@ -104,8 +120,8 @@ export async function openAlert({ code, subject, message, at }: OpenParams) {
  * Resolves the open condition for this subject. Returns the resolved alert,
  * or null if none was open.
  */
-export async function resolveAlert({ code, subject, at }: ResolveParams) {
-  return prisma.$transaction(async (tx) => {
+export async function resolveAlert({ code, subject, at }: ResolveParams, tx?: Tx) {
+  return inTransaction(tx, async (tx) => {
     const open = await tx.alert.findFirst({
       where: { code, serverId: subject.serverId, subjectKey: subject.key, status: 'open' },
     });
@@ -136,9 +152,9 @@ export async function resolveAlert({ code, subject, at }: ResolveParams) {
 }
 
 /** Records an event: stored as resolved straight away, one notification. */
-export async function recordEvent({ code, subject, message, at }: EventParams) {
+export async function recordEvent({ code, subject, message, at }: EventParams, tx?: Tx) {
   const { severity } = ALERT_CATALOGUE[code];
-  return prisma.$transaction(async (tx) => {
+  return inTransaction(tx, async (tx) => {
     const alert = await tx.alert.create({
       data: {
         code,

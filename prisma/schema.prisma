@@ -135,6 +135,9 @@ model Server {
   heartbeatIntervalSeconds Int?         @map("heartbeat_interval_seconds")
   dockerReachable          Boolean?     @map("docker_reachable")
   dockerReachableChangedAt DateTime?    @map("docker_reachable_changed_at")
+  // When Neon first processed this server's containers for alerts. Null means
+  // the next report is a first sighting: no C6 or C7 (docs/alerts.md section 6).
+  containersSeenAt         DateTime?    @map("containers_seen_at")
   
   // Current/Latest metrics (updated frequently)
   currentCpuPercent     Decimal?        @map("current_cpu_percent") @db.Decimal(5, 2)
@@ -152,6 +155,7 @@ model Server {
   services              Service[]
   activities            Activity[]
   alerts                Alert[]
+  serviceStates         ServiceState[]
 
   @@map("server")
 }
@@ -319,6 +323,31 @@ model AlertNotification {
 
   @@index([status, createdAt])
   @@map("alert_notification")
+}
+
+// What Neon last knew about each service on a server, for the container alerts
+// (docs/alerts.md section 6, C1-C7). One row per subject: the Compose project
+// and service, or the container name for containers not run by Compose. Kept
+// apart from the container and service rows, which follow Docker container IDs.
+model ServiceState {
+  id             Int             @id @default(autoincrement())
+  serverId       Int             @map("server_id")
+  subjectKey     String          @map("subject_key")
+  name           String
+  containerId    String?         @map("container_id") // the service's current container; null once removed (C5)
+  status         ContainerStatus
+  health         String?
+  startedAt      DateTime?       @map("started_at")
+  finishedAt     DateTime?       @map("finished_at")
+  restartCount   Int             @map("restart_count")
+  runningVersion String?         @map("running_version") // the version it last ran
+  crashTimes     DateTime[]      @default([]) @map("crash_times") // crashes within the crash-loop window
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  server         Server          @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@unique([serverId, subjectKey])
+  @@map("service_state")
 }
 
 // The alert rules from docs/alerts.md section 7.1. A single row (id 1); no row

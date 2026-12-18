@@ -1,0 +1,388 @@
+{
+  "recorded": "2026-11-27T21:10:49.919Z",
+  "docker": "29.6.2",
+  "compose": "5.3.1",
+  "what": "docker compose up -d changing image alpine:3.21 -> alpine:3.22; each entry is one report the agent sent, filtered to the test project",
+  "reports": [
+    [
+      {
+        "containerId": "29e6c5406336",
+        "name": "neontestdeploy-app-1",
+        "image": "alpine:3.21",
+        "imageId": "sha256:e50d940e9d2c4d81e5b3506b2ed87bfc7e91267b36ff016eb4b4cb21c39a3331",
+        "imageTags": [
+          "alpine:3.21"
+        ],
+        "status": "running",
+        "health": null,
+        "ports": "-",
+        "labels": {
+          "com.docker.compose.config-hash": "5019e31cd5762bdd887e208ca9d7953175f7ccb513d22ed31c88321fa3048372",
+          "com.docker.compose.container-number": "1",
+          "com.docker.compose.depends_on": "",
+          "com.docker.compose.image": "sha256:e50d940e9d2c4d81e5b3506b2ed87bfc7e91267b36ff016eb4b4cb21c39a3331",
+          "com.docker.compose.oneoff": "False",
+          "com.docker.compose.project": "neontestdeploy",
+          "com.docker.compose.project.config_files": "/tmp/neon-deploy-XN72Nw/compose.yml",
+          "com.docker.compose.project.working_dir": "/tmp/neon-deploy-XN72Nw",
+          "com.docker.compose.service": "app",
+          "com.docker.compose.version": "5.3.1",
+          "desktop.docker.io/ports.scheme": "v2",
+          "desktop.docker.io/wsl-distro": "Ubuntu-24.04",
+          "neon-test": "agent"
+        },
+        "networks": [
+          "neontestdeploy_default"
+        ],
+        "startedAt": "2026-11-27T21:10:36.26476282Z",
+        "finishedAt": null,
+        "exitCode": 0,
+        "oomKilled": false,
+        "restartCount": 0,
+        "stopRequest": null
+      }
+    ],
+    [
+      {
+        "containerId": "ca72c12cf6b4",
+        "name": "29e6c5406336_neontestdeploy-app-1",
+        "image": "alpine:3.22",
+        "imageId": "sha256:812e99317af7009fea987b5ad913e63f8494c2d6e596b59b6ac8b8f91f7766e8",
+        "imageTags": [
+          "alpine:3.22"
+        ],
+        "status": "exited",
+        "health": null,
+        "ports": "-",
+        "labels": {
+          "com.docker.compose.config-hash": "96cbcfbaeff20cca4ae4a4e6d9b74bf54c0946d6404c32c2790a5e46190d55df",
+          "com.docker.compose.container-number": "1",
+          "com.docker.compose.depends_on": "",
+          "com.docker.compose.image": "sha256:812e99317af7009fea987b5ad913e63f8494c2d6e596b59b6ac8b8f91f7766e8",
+          "com.docker.compose.oneoff": "False",
+          "com.docker.compose.project": "neontestdeploy",
+          "com.docker.compose.project.config_files": "/tmp/neon-deploy-XN72Nw/compose.yml",
+          "com.docker.compose.project.working_dir": "/tmp/neon-deploy-XN72Nw",
+          "com.docker.compose.replace": "app-1",
+          "com.docker.compose.service": "app",
+          "com.docker.compose.version": "5.3.1",
+          "desktop.docker.io/ports.scheme": "v2",
+          "desktop.docker.io/wsl-distro": "Ubuntu-24.04",
+          "neon-test": "agent"
+        },
+        "networks": [
+          "neontestdeploy_default"
+        ],
+        "startedAt": null,
+        "finishedAt": null,
+        "exitCode": 0,
+        "oomKilled": false,
+        "restartCount": 0,
+        "stopRequest": null
+      },
+      {
+        "containerId": "29e6c5406336",
+        "name": "neontestdeploy-app-1",
+        "image": "alpine:3.21",
+        "imageId": "sha256:e50d940e9d2c4d81e5b3506b2ed87bfc7e91267b36ff016eb4b4cb21c39a3331",
+        "imageTags": [
+          "alpine:3.21"
+        ],
+        "status": "running",
+        "health": null,
+        "ports": "-",
+        "labels": {
+          "com.docker.compose.config-hash": "5019e31cd5762bdd887e208ca9d7953175f7ccb513d22ed31c88321fa3048372",
+          "com.docker.compose.container-number": "1",
+          "com.docker.compose.depends_on": "",
+          "com.docker.compose.image": "sha256:e50d940e9d2c4d81e5b3506b2ed87bfc7e91267b36ff016eb4b4cb21c39a3331",
+          "com.docker.compose.oneoff": "False",
+          "com.docker.compose.project": "neontestdeploy",
+          "com.docker.compose.project.config_files": "/tmp/neon-deploy-XN72Nw/compose.yml",
+          "com.docker.compose.project.working_dir": "/tmp/neon-deploy-XN72Nw",
+          "com.docker.compose.service": "app",
+          "com.docker.compose.version": "5.3.1",
+          "desktop.docker.io/ports.scheme": "v2",
+          "desktop.docker.io/wsl-distro": "Ubuntu-24.04",
+          "neon-test": "agent"
+        },
+        "networks": [
+          "neontestdeploy_default"
+        ],
+        "startedAt": "2026-11-27T21:10:36.26476282Z",
+        "finishedAt": null,
+        "exitCode": 0,
+        "oomKilled": false,
+        "restartCount": 0,
+        "stopRequest": null
+      }
+    ],
+    [
+      {
+        "containerId": "ca72c12cf6b4",
+        "name": "29e6c5406336_neontestdeploy-app-1",
+        "image": "alpine:3.22",
+        "imageId": "sha256:812e99317af7009fea987b5ad913e63f8494c2d6e596b59b6ac8b8f91f7766e8",
+        "imageTags": [
+          "alpine:3.22"
+        ],
+        "status": "exited",
+        "health": null,
+        "ports": "-",
+        "labels": {
+          "com.docker.compose.config-hash": "96cbcfbaeff20cca4ae4a4e6d9b74bf54c0946d6404c32c2790a5e46190d55df",
+          "com.docker.compose.container-number": "1",
+          "com.docker.compose.depends_on": "",
+          "com.docker.compose.image": "sha256:812e99317af7009fea987b5ad913e63f8494c2d6e596b59b6ac8b8f91f7766e8",
+          "com.docker.compose.oneoff": "False",
+          "com.docker.compose.project": "neontestdeploy",
+          "com.docker.compose.project.config_files": "/tmp/neon-deploy-XN72Nw/compose.yml",
+          "com.docker.compose.project.working_dir": "/tmp/neon-deploy-XN72Nw",
+          "com.docker.compose.replace": "app-1",
+          "com.docker.compose.service": "app",
+          "com.docker.compose.version": "5.3.1",
+          "desktop.docker.io/ports.scheme": "v2",
+          "desktop.docker.io/wsl-distro": "Ubuntu-24.04",
+          "neon-test": "agent"
+        },
+        "networks": [
+          "neontestdeploy_default"
+        ],
+        "startedAt": null,
+        "finishedAt": null,
+        "exitCode": 0,
+        "oomKilled": false,
+        "restartCount": 0,
+        "stopRequest": null
+      },
+      {
+        "containerId": "29e6c5406336",
+        "name": "neontestdeploy-app-1",
+        "image": "alpine:3.21",
+        "imageId": "sha256:e50d940e9d2c4d81e5b3506b2ed87bfc7e91267b36ff016eb4b4cb21c39a3331",
+        "imageTags": [
+          "alpine:3.21"
+        ],
+        "status": "running",
+        "health": null,
+        "ports": "-",
+        "labels": {
+          "com.docker.compose.config-hash": "5019e31cd5762bdd887e208ca9d7953175f7ccb513d22ed31c88321fa3048372",
+          "com.docker.compose.container-number": "1",
+          "com.docker.compose.depends_on": "",
+          "com.docker.compose.image": "sha256:e50d940e9d2c4d81e5b3506b2ed87bfc7e91267b36ff016eb4b4cb21c39a3331",
+          "com.docker.compose.oneoff": "False",
+          "com.docker.compose.project": "neontestdeploy",
+          "com.docker.compose.project.config_files": "/tmp/neon-deploy-XN72Nw/compose.yml",
+          "com.docker.compose.project.working_dir": "/tmp/neon-deploy-XN72Nw",
+          "com.docker.compose.service": "app",
+          "com.docker.compose.version": "5.3.1",
+          "desktop.docker.io/ports.scheme": "v2",
+          "desktop.docker.io/wsl-distro": "Ubuntu-24.04",
+          "neon-test": "agent"
+        },
+        "networks": [
+          "neontestdeploy_default"
+        ],
+        "startedAt": "2026-11-27T21:10:36.26476282Z",
+        "finishedAt": null,
+        "exitCode": 0,
+        "oomKilled": false,
+        "restartCount": 0,
+        "stopRequest": null
+      }
+    ],
+    [
+      {
+        "containerId": "ca72c12cf6b4",
+        "name": "29e6c5406336_neontestdeploy-app-1",
+        "image": "alpine:3.22",
+        "imageId": "sha256:812e99317af7009fea987b5ad913e63f8494c2d6e596b59b6ac8b8f91f7766e8",
+        "imageTags": [
+          "alpine:3.22"
+        ],
+        "status": "exited",
+        "health": null,
+        "ports": "-",
+        "labels": {
+          "com.docker.compose.config-hash": "96cbcfbaeff20cca4ae4a4e6d9b74bf54c0946d6404c32c2790a5e46190d55df",
+          "com.docker.compose.container-number": "1",
+          "com.docker.compose.depends_on": "",
+          "com.docker.compose.image": "sha256:812e99317af7009fea987b5ad913e63f8494c2d6e596b59b6ac8b8f91f7766e8",
+          "com.docker.compose.oneoff": "False",
+          "com.docker.compose.project": "neontestdeploy",
+          "com.docker.compose.project.config_files": "/tmp/neon-deploy-XN72Nw/compose.yml",
+          "com.docker.compose.project.working_dir": "/tmp/neon-deploy-XN72Nw",
+          "com.docker.compose.replace": "app-1",
+          "com.docker.compose.service": "app",
+          "com.docker.compose.version": "5.3.1",
+          "desktop.docker.io/ports.scheme": "v2",
+          "desktop.docker.io/wsl-distro": "Ubuntu-24.04",
+          "neon-test": "agent"
+        },
+        "networks": [
+          "neontestdeploy_default"
+        ],
+        "startedAt": null,
+        "finishedAt": null,
+        "exitCode": 0,
+        "oomKilled": false,
+        "restartCount": 0,
+        "stopRequest": null
+      },
+      {
+        "containerId": "29e6c5406336",
+        "name": "neontestdeploy-app-1",
+        "image": "alpine:3.21",
+        "imageId": "sha256:e50d940e9d2c4d81e5b3506b2ed87bfc7e91267b36ff016eb4b4cb21c39a3331",
+        "imageTags": [
+          "alpine:3.21"
+        ],
+        "status": "running",
+        "health": null,
+        "ports": "-",
+        "labels": {
+          "com.docker.compose.config-hash": "5019e31cd5762bdd887e208ca9d7953175f7ccb513d22ed31c88321fa3048372",
+          "com.docker.compose.container-number": "1",
+          "com.docker.compose.depends_on": "",
+          "com.docker.compose.image": "sha256:e50d940e9d2c4d81e5b3506b2ed87bfc7e91267b36ff016eb4b4cb21c39a3331",
+          "com.docker.compose.oneoff": "False",
+          "com.docker.compose.project": "neontestdeploy",
+          "com.docker.compose.project.config_files": "/tmp/neon-deploy-XN72Nw/compose.yml",
+          "com.docker.compose.project.working_dir": "/tmp/neon-deploy-XN72Nw",
+          "com.docker.compose.service": "app",
+          "com.docker.compose.version": "5.3.1",
+          "desktop.docker.io/ports.scheme": "v2",
+          "desktop.docker.io/wsl-distro": "Ubuntu-24.04",
+          "neon-test": "agent"
+        },
+        "networks": [
+          "neontestdeploy_default"
+        ],
+        "startedAt": "2026-11-27T21:10:36.26476282Z",
+        "finishedAt": "2026-11-27T21:10:47.38861333Z",
+        "exitCode": 137,
+        "oomKilled": false,
+        "restartCount": 0,
+        "stopRequest": null
+      }
+    ],
+    [
+      {
+        "containerId": "ca72c12cf6b4",
+        "name": "29e6c5406336_neontestdeploy-app-1",
+        "image": "alpine:3.22",
+        "imageId": "sha256:812e99317af7009fea987b5ad913e63f8494c2d6e596b59b6ac8b8f91f7766e8",
+        "imageTags": [
+          "alpine:3.22"
+        ],
+        "status": "exited",
+        "health": null,
+        "ports": "-",
+        "labels": {
+          "com.docker.compose.config-hash": "96cbcfbaeff20cca4ae4a4e6d9b74bf54c0946d6404c32c2790a5e46190d55df",
+          "com.docker.compose.container-number": "1",
+          "com.docker.compose.depends_on": "",
+          "com.docker.compose.image": "sha256:812e99317af7009fea987b5ad913e63f8494c2d6e596b59b6ac8b8f91f7766e8",
+          "com.docker.compose.oneoff": "False",
+          "com.docker.compose.project": "neontestdeploy",
+          "com.docker.compose.project.config_files": "/tmp/neon-deploy-XN72Nw/compose.yml",
+          "com.docker.compose.project.working_dir": "/tmp/neon-deploy-XN72Nw",
+          "com.docker.compose.replace": "app-1",
+          "com.docker.compose.service": "app",
+          "com.docker.compose.version": "5.3.1",
+          "desktop.docker.io/ports.scheme": "v2",
+          "desktop.docker.io/wsl-distro": "Ubuntu-24.04",
+          "neon-test": "agent"
+        },
+        "networks": [
+          "neontestdeploy_default"
+        ],
+        "startedAt": null,
+        "finishedAt": null,
+        "exitCode": 0,
+        "oomKilled": false,
+        "restartCount": 0,
+        "stopRequest": null
+      }
+    ],
+    [
+      {
+        "containerId": "ca72c12cf6b4",
+        "name": "neontestdeploy-app-1",
+        "image": "alpine:3.22",
+        "imageId": "sha256:812e99317af7009fea987b5ad913e63f8494c2d6e596b59b6ac8b8f91f7766e8",
+        "imageTags": [
+          "alpine:3.22"
+        ],
+        "status": "exited",
+        "health": null,
+        "ports": "-",
+        "labels": {
+          "com.docker.compose.config-hash": "96cbcfbaeff20cca4ae4a4e6d9b74bf54c0946d6404c32c2790a5e46190d55df",
+          "com.docker.compose.container-number": "1",
+          "com.docker.compose.depends_on": "",
+          "com.docker.compose.image": "sha256:812e99317af7009fea987b5ad913e63f8494c2d6e596b59b6ac8b8f91f7766e8",
+          "com.docker.compose.oneoff": "False",
+          "com.docker.compose.project": "neontestdeploy",
+          "com.docker.compose.project.config_files": "/tmp/neon-deploy-XN72Nw/compose.yml",
+          "com.docker.compose.project.working_dir": "/tmp/neon-deploy-XN72Nw",
+          "com.docker.compose.replace": "app-1",
+          "com.docker.compose.service": "app",
+          "com.docker.compose.version": "5.3.1",
+          "desktop.docker.io/ports.scheme": "v2",
+          "desktop.docker.io/wsl-distro": "Ubuntu-24.04",
+          "neon-test": "agent"
+        },
+        "networks": [
+          "neontestdeploy_default"
+        ],
+        "startedAt": "2026-11-27T21:10:47.673094573Z",
+        "finishedAt": null,
+        "exitCode": 0,
+        "oomKilled": false,
+        "restartCount": 0,
+        "stopRequest": null
+      }
+    ],
+    [
+      {
+        "containerId": "ca72c12cf6b4",
+        "name": "neontestdeploy-app-1",
+        "image": "alpine:3.22",
+        "imageId": "sha256:812e99317af7009fea987b5ad913e63f8494c2d6e596b59b6ac8b8f91f7766e8",
+        "imageTags": [
+          "alpine:3.22"
+        ],
+        "status": "running",
+        "health": null,
+        "ports": "-",
+        "labels": {
+          "com.docker.compose.config-hash": "96cbcfbaeff20cca4ae4a4e6d9b74bf54c0946d6404c32c2790a5e46190d55df",
+          "com.docker.compose.container-number": "1",
+          "com.docker.compose.depends_on": "",
+          "com.docker.compose.image": "sha256:812e99317af7009fea987b5ad913e63f8494c2d6e596b59b6ac8b8f91f7766e8",
+          "com.docker.compose.oneoff": "False",
+          "com.docker.compose.project": "neontestdeploy",
+          "com.docker.compose.project.config_files": "/tmp/neon-deploy-XN72Nw/compose.yml",
+          "com.docker.compose.project.working_dir": "/tmp/neon-deploy-XN72Nw",
+          "com.docker.compose.replace": "app-1",
+          "com.docker.compose.service": "app",
+          "com.docker.compose.version": "5.3.1",
+          "desktop.docker.io/ports.scheme": "v2",
+          "desktop.docker.io/wsl-distro": "Ubuntu-24.04",
+          "neon-test": "agent"
+        },
+        "networks": [
+          "neontestdeploy_default"
+        ],
+        "startedAt": "2026-11-27T21:10:47.673094573Z",
+        "finishedAt": null,
+        "exitCode": 0,
+        "oomKilled": false,
+        "restartCount": 0,
+        "stopRequest": null
+      }
+    ]
+  ]
+}

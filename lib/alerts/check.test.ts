@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { startRepeating } from "./check";
-import { GIVE_UP_AFTER_MS, isExpired } from "./notifications";
+import { CHECK_STEPS, runCheck, startRepeating } from "./check";
+import { resolveEndedCrashLoops } from "./containers";
+import { GIVE_UP_AFTER_MS, isExpired, sendPendingNotifications } from "./notifications";
 
 // docs/alerts.md section 5: the scheduled check.
 describe("startRepeating", () => {
@@ -48,6 +49,29 @@ describe("startRepeating", () => {
 
     expect(runs).toBe(3);
     expect(errors).toHaveLength(3);
+  });
+});
+
+// docs/alerts.md section 5: each step of a run runs even if an earlier one fails.
+describe("runCheck", () => {
+  it("still sends notifications when resolving crash loops fails, then reports the failure", async () => {
+    const ran: string[] = [];
+    const run = runCheck([
+      async () => {
+        ran.push("crash loops");
+        throw new Error("database down");
+      },
+      async () => {
+        ran.push("send");
+      },
+    ]);
+
+    await expect(run).rejects.toThrow("1 step(s) of the scheduled check failed");
+    expect(ran).toEqual(["crash loops", "send"]);
+  });
+
+  it("resolves crash loops before sending, so a resolved C2 goes out in the same run", () => {
+    expect(CHECK_STEPS).toEqual([resolveEndedCrashLoops, sendPendingNotifications]);
   });
 });
 

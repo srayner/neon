@@ -5,10 +5,9 @@ severe it is, how it behaves over time, where it is decided and how it is
 tested. It is the source of truth: the code and its tests must follow it.
 When behaviour needs to change, change this document first.
 
-**Status:** the alert engine (sections 4, 5 and 7.1) and the agent's
-fact reporting (section 2) are built. Apart from
-the test alert on the Settings page, none of the alerts in section 6 is built
-yet.
+**Status:** the alert engine (sections 4, 5 and 7.1), the agent's
+fact reporting (section 2) and the container alerts (C1 to C7) are built. The
+H, R and S alerts are not built yet.
 
 ---
 
@@ -160,7 +159,13 @@ Next.js's startup hook (`instrumentation.ts`). It needs no separate cron job.
 Each run:
 
 1. Looks for servers whose heartbeats have stopped (H1, see section 7.3).
-2. Sends pending notifications.
+   Not built yet.
+2. Resolves crash loops (C2) for services that have stayed up for the
+   crash-loop window.
+3. Sends pending notifications.
+
+Each step runs even if an earlier one fails, so a fault in one step never
+stops notifications being sent. The failures are logged.
 
 ### Sending notifications
 
@@ -192,6 +197,11 @@ project and service name), or the container name for containers not run by
 Compose, not about the Docker container ID. An alert opened for a service
 can be resolved by its replacement container.
 
+Each service is expected to have one container (no replicas). During a
+deploy Docker briefly lists two, the new one before the old one is removed;
+the service then stands for its running container, or if none runs, the one
+that stopped most recently.
+
 ---
 
 ## 6. Alert catalogue
@@ -200,13 +210,13 @@ can be resolved by its replacement container.
 
 | ID | Alert | Kind | Fires when | Resolves when | Severity |
 |---|---|---|---|---|---|
-| C1 | Container down | Condition | A running container stops running, for any reason. This includes a container stopped on purpose. The message says why: stopped, crashed (with exit code), killed, or out of memory. | The container is running again | Critical |
+| C1 | Container down | Condition | A running container stops running, for any reason. This includes a container stopped on purpose, and a container that stopped and started again between two reports. The message says why: stopped, killed, out of memory, crashed (with exit code), or exited (code 0, nobody asked it to stop). Not raised when a `task` service (label `neon.type=task`) exits by itself with code 0: a finished job is not down. | The container is running again | Critical |
 | C2 | Crash loop | Condition | A container keeps crashing and restarting | The container stays up | Critical |
-| C3 | Unhealthy | Condition | A container's health check reports unhealthy. Only applies to containers with a health check. | The health check reports healthy | Warning |
+| C3 | Unhealthy | Condition | A container's health check reports unhealthy. Only applies to containers with a health check. | The health check reports healthy, or the service runs a container with no health check (a deploy removed it) | Warning |
 | C4 | Paused | Condition | A container is paused | The container is unpaused | Info |
-| C5 | Container removed | Event | A container Neon knew about is removed, other than being replaced by a deploy | — | Info |
-| C6 | New container | Event | A container for a service Neon has not seen before appears | — | Info |
-| C7 | Service version changed | Event | A service is running a different image version from before. The version is the one Neon already shows for the service, taken from the image tags. | — | Info |
+| C5 | Container removed | Event | A service Neon knew about is reported with no container, other than being replaced by a deploy. Any C1 to C4 still open for the service resolves. Neon still remembers the service, so if it comes back it is not new. A deploy that removes the old container before starting the new one may or may not send C5: see the notes. | — | Info |
+| C6 | New container | Event | A container for a service Neon has not seen before on that server appears. A service coming back after C5 is not new. | — | Info |
+| C7 | Service version changed | Event | A service is running a different image version from the one it last ran, including one it ran before C5. The version is the one Neon already shows for the service, taken from the image tags. | — | Info |
 
 ### H: Host and agent
 
@@ -249,11 +259,51 @@ can be resolved by its replacement container.
   server's OS version, Docker version, containers and service versions
   without sending H4, H5, C6 or C7. Agent restarts, server reboots, Neon
   restarts and reconnections are not first sightings.
+  - For the container alerts, a server is first sighted when Neon processes
+    its first container report, and Neon records that it has. Servers Neon
+    knew before the container alerts were built count as first sighted once,
+    so building them sent no C6 or C7.
 - **Crash loops (C1 and C2).** While C2 is open for a service, C1 is not
   raised for it. Before the loop is detected, each crash raises C1 and each
   restart resolves it. Once C2 opens, further crashes send nothing. C2
   resolves when the service has stayed up for the crash-loop window. If the
   service stays down while C2 is open, C2 stays open.
+  - A crash is an exit nobody asked for (no `docker stop` or `docker kill`
+    before it). Crashes between two reports are counted from Docker's
+    restart count, which rises only for restart-policy restarts.
+  - Only crashes Neon saw happen count. A container Neon has not seen
+    before (the first report from a server, a new service, a deploy's new
+    container) brings none of its earlier restarts with it.
+  - The scheduled check (section 5) resolves C2, so it doesn't wait for the
+    next container report.
+- **Deploys, as Docker does them.** Recorded with Docker 29.6.2 and Compose
+  5.3.1 (`lib/alerts/fixtures/compose-redeploy.json`): Compose creates the
+  new container first, then stops and removes the old one, then renames and
+  starts the new one. Every report during a deploy therefore lists a
+  container for the service, which is how a deploy is told apart from a
+  removal (C5) without a time window.
+- **Deploys that remove the container first.** A deploy can instead stop
+  and remove the old container, then start a new one (`stop`, `rm -f`,
+  `up -d`). The alerts then depend on which steps a report happens to
+  see, as the agent reads the containers again after each Docker event:
+  C1 if a report sees the container stopped, C5 if one sees the service
+  with no container. Either may or may not appear, and there is no wait to
+  make them consistent. Whatever the reports see, any C1 resolves, and C7
+  is sent when the new version runs.
+- **Known limits of the container alerts.** Not handled, as none is how
+  Neon's servers are run:
+  - **Agents older than 0.6.0** don't report restart counts or stop
+    requests. Upgrade the agents before Neon.
+  - **One-off containers** (`docker compose run`) share their service's
+    labels, so Neon takes them for the service itself and may raise C1.
+  - **Images from a registry with a port** (`host:5000/app:1.2`): the
+    version is read wrongly, so C7 isn't sent for them.
+  - **A container that exits and is removed at once** (`docker run --rm`,
+    `auto_remove`) may be seen only as gone: C5 instead of C1, as the
+    agent reads state and can miss one that lasts a moment.
+  - **Very large reports:** each report's alerts run in one database
+    transaction, limited to Prisma's default 5 seconds. A report that takes
+    longer fails and is retried in full by the next one.
 - **Security (S1 and S2).** These come from Trivy scan data, produced by the
   "Vulnerability scanning" milestone.
   - **Only fixable issues count**, whatever their severity. An issue is

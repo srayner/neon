@@ -1,9 +1,31 @@
 import { sendPendingNotifications } from './notifications';
+import { resolveEndedCrashLoops } from './containers';
 
 // The scheduled check (docs/alerts.md section 5), started from
-// instrumentation.ts. Later tasks add the heartbeat check (H1) to each run.
+// instrumentation.ts. Each run resolves ended crash loops (C2), then sends
+// pending notifications. Later tasks add the heartbeat check (H1).
 
 export const CHECK_INTERVAL_MS = 30_000;
+
+/** The steps of one run, in order: resolved C2s go out in the same run. */
+export const CHECK_STEPS: (() => Promise<void>)[] = [resolveEndedCrashLoops, sendPendingNotifications];
+
+/**
+ * One run. Every step runs even if an earlier one fails, so a fault in one
+ * step can't stop notifications being sent. Failures are thrown together
+ * once all steps have run.
+ */
+export async function runCheck(steps = CHECK_STEPS): Promise<void> {
+  const errors: unknown[] = [];
+  for (const step of steps) {
+    try {
+      await step();
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  if (errors.length > 0) throw new AggregateError(errors, `${errors.length} step(s) of the scheduled check failed`);
+}
 
 /**
  * Runs `run` repeatedly, starting each run `intervalMs` after the previous one
@@ -37,7 +59,7 @@ export function startRepeating(
 export function startAlertCheck(): () => void {
   console.log(`[Alerts] Scheduled check started (every ${CHECK_INTERVAL_MS / 1000}s)`);
   return startRepeating(
-    () => sendPendingNotifications(),
+    () => runCheck(),
     CHECK_INTERVAL_MS,
     (error) => console.error('[Alerts] Scheduled check failed:', error)
   );

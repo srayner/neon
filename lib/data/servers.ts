@@ -1,8 +1,27 @@
 import { connection } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getAlertRules } from '@/lib/data/alert-rules';
+import { neonStartedAt, serverStatus } from '@/lib/alerts/offline';
+
+/**
+ * Online or Offline for each server, by the same rule that opens H1
+ * (lib/alerts/offline.ts). Reads the alert rules and the open H1s once per call.
+ */
+async function statusOf() {
+  const [{ missedHeartbeats }, openH1] = await Promise.all([
+    getAlertRules(),
+    prisma.alert.findMany({ where: { code: 'H1', status: 'open' }, select: { serverId: true } }),
+  ]);
+  const offline = new Set(openH1.map((a) => a.serverId));
+  const startedAt = neonStartedAt();
+  const now = new Date();
+  return (server: { id: number; lastHeartbeatAt: Date | null; createdAt: Date; heartbeatIntervalSeconds: number | null }) =>
+    serverStatus({ ...server, h1Open: offline.has(server.id), missedHeartbeats, neonStartedAt: startedAt, now });
+}
 
 export async function listServers() {
   await connection();
+  const status = await statusOf();
   const servers = await prisma.server.findMany({
     include: {
       _count: {
@@ -21,7 +40,7 @@ export async function listServers() {
     name: server.name,
     hostname: server.hostname,
     ipAddress: server.ipAddress,
-    status: server.status,
+    status: status(server),
     containerCount: server._count.containers,
     cpu: server.currentCpuPercent ? Number(server.currentCpuPercent) : undefined,
     memory: server.currentMemoryPercent ? Number(server.currentMemoryPercent) : undefined,
@@ -80,13 +99,14 @@ export async function getServerDetail(serverId: number) {
   if (!server) {
     return null;
   }
+  const status = await statusOf();
 
   return {
     id: server.id,
     name: server.name,
     hostname: server.hostname,
     ipAddress: server.ipAddress,
-    status: server.status,
+    status: status(server),
     cpuCores: server.cpuCores,
     totalMemoryGb: server.totalMemoryGb ? Number(server.totalMemoryGb) : undefined,
     totalDiskGb: server.totalDiskGb ? Number(server.totalDiskGb) : undefined,

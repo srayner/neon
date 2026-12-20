@@ -13,11 +13,6 @@ const statusConfig = {
     dot: 'bg-red-400',
     text: 'text-red-400',
   },
-  maintenance: {
-    label: 'Maintenance',
-    dot: 'bg-amber-400',
-    text: 'text-amber-400',
-  },
 };
 
 function formatLastSeen(date: Date | null): string {

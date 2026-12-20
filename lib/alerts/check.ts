@@ -1,14 +1,15 @@
 import { sendPendingNotifications } from './notifications';
 import { resolveEndedCrashLoops } from './containers';
+import { openOfflineAlerts } from './host';
 
 // The scheduled check (docs/alerts.md section 5), started from
-// instrumentation.ts. Each run resolves ended crash loops (C2), then sends
-// pending notifications. Later tasks add the heartbeat check (H1).
+// instrumentation.ts. Each run opens H1 for servers whose heartbeats have
+// stopped, resolves ended crash loops (C2), then sends pending notifications.
 
 export const CHECK_INTERVAL_MS = 30_000;
 
-/** The steps of one run, in order: resolved C2s go out in the same run. */
-export const CHECK_STEPS: (() => Promise<void>)[] = [resolveEndedCrashLoops, sendPendingNotifications];
+/** The steps of one run, in order: alerts they open or resolve go out in the same run. */
+export const CHECK_STEPS: (() => Promise<void>)[] = [openOfflineAlerts, resolveEndedCrashLoops, sendPendingNotifications];
 
 /**
  * One run. Every step runs even if an earlier one fails, so a fault in one

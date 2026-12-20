@@ -66,7 +66,6 @@ export async function POST(request: NextRequest) {
         currentMemoryPercent: new Decimal(latestMetric.memoryPercent.toFixed(2)),
         currentDiskPercent: new Decimal(latestMetric.diskPercent.toFixed(2)),
         lastMetricsAt: new Date(latestMetric.timestamp),
-        status: 'online',
       },
     });
 

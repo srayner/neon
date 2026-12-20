@@ -62,7 +62,7 @@ export function AlertRulesForm({ initialRules }: AlertRulesFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      {ALERT_RULE_FIELDS.map(({ key, label, unit, help }) => (
+      {ALERT_RULE_FIELDS.map(({ key, label, unit, help, min }) => (
         <div key={key} className="space-y-2">
           <label htmlFor={key} className="text-sm font-medium text-zinc-400">
             {label}
@@ -72,7 +72,7 @@ export function AlertRulesForm({ initialRules }: AlertRulesFormProps) {
               id={key}
               type="number"
               inputMode="numeric"
-              min={1}
+              min={min}
               step={1}
               value={values[key]}
               onChange={(e) => {

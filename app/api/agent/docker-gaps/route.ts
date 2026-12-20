@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAgentToken, extractBearerToken } from "@/lib/auth/jwt";
-import { recordDockerGaps } from "@/lib/agent/facts";
+import { recordDockerGaps } from "@/lib/alerts/host";
 import type { ApiResponse, DockerGapsReportRequest } from "@neon/shared";
 
 /**
- * Gaps in an agent's view of Docker (from when to when). The agent resends a
- * gap until this returns success, so a gap already recorded is accepted again
- * without a second entry, and an invalid one is accepted and skipped (see
- * recordDockerGaps).
+ * Gaps in an agent's view of Docker (from when to when), each sent as H3. The
+ * agent resends a gap until this returns success, so a gap already recorded
+ * is accepted again without a second H3, and an invalid one is accepted and
+ * skipped (see recordDockerGaps).
  */
 export async function POST(request: NextRequest) {
   try {
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { created, invalid } = await recordDockerGaps(payload.serverId, body.gaps);
+    const { created, invalid } = await recordDockerGaps(payload.serverId, payload.serverName, body.gaps);
     console.log(
       `[Agent Docker Gaps] ${created} new of ${body.gaps.length} gap(s) from ${payload.serverName}`,
     );

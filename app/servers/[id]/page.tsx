@@ -32,11 +32,6 @@ type ServiceType =
 const statusConfig = {
   online: { dot: "bg-emerald-400", text: "text-emerald-400", label: "Online" },
   offline: { dot: "bg-red-400", text: "text-red-400", label: "Offline" },
-  maintenance: {
-    dot: "bg-amber-400",
-    text: "text-amber-400",
-    label: "Maintenance",
-  },
 };
 
 const containerStatusConfig = {

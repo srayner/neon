@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { verifyAgentToken, extractBearerToken } from '@/lib/auth/jwt';
 import { Decimal } from '@prisma/client/runtime/library';
 import type { MetricsReportRequest, ApiResponse } from '@neon/shared';
+import { recordResourceReadings } from '@/lib/alerts/resources';
 
 export async function POST(request: NextRequest) {
   try {
@@ -70,6 +71,17 @@ export async function POST(request: NextRequest) {
     });
 
     console.log(`[Agent Metrics] Stored ${metrics.length} metric(s) for ${serverName}`);
+
+    // Resource alerts (docs/alerts.md section 6, R1 to R3). The readings are
+    // already saved: an alert failure is logged and doesn't fail the report.
+    // The next report's readings are judged with these ones in view, so the
+    // alerts catch up then.
+    try {
+      const from = new Date(Math.min(...metricsData.map((m) => m.timestamp.getTime())));
+      await recordResourceReadings(serverId, from);
+    } catch (error) {
+      console.error('[Agent Metrics] Resource alerts failed:', error);
+    }
 
     return NextResponse.json<ApiResponse>({
       success: true,

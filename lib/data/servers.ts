@@ -114,6 +114,11 @@ export async function getServerDetail(serverId: number) {
     memory: server.currentMemoryPercent ? Number(server.currentMemoryPercent) : undefined,
     disk: server.currentDiskPercent ? Number(server.currentDiskPercent) : undefined,
     lastMetricsAt: server.lastMetricsAt,
+    thresholds: {
+      disk: server.diskThresholdPercent,
+      memory: server.memoryThresholdPercent,
+      cpu: server.cpuThresholdPercent,
+    },
     createdAt: server.createdAt,
     osName: server.osName,
     osVersion: server.osVersion,

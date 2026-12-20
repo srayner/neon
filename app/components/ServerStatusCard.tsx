@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Server, Cpu, HardDrive, MemoryStick } from 'lucide-react';
 
-type ServerHealth = 'healthy' | 'warning' | 'critical';
+type ServerHealth = 'healthy' | 'warning' | 'critical' | 'offline';
 
 interface ServerStatusCardProps {
   id: number;
@@ -27,6 +27,12 @@ const healthConfig = {
     dot: 'bg-amber-400',
   },
   critical: {
+    color: 'red',
+    glow: 'shadow-[0_0_15px_rgba(239,68,68,0.4)]',
+    border: 'border-red-500/30',
+    dot: 'bg-red-400',
+  },
+  offline: {
     color: 'red',
     glow: 'shadow-[0_0_15px_rgba(239,68,68,0.4)]',
     border: 'border-red-500/30',
@@ -58,6 +64,7 @@ export function ServerStatusCard({
         <div className="flex items-center gap-3">
           <div className={`h-2.5 w-2.5 rounded-full ${health.dot} shadow-[0_0_8px_currentColor]`} />
           <h3 className="text-lg font-semibold text-zinc-50">{name}</h3>
+          {status === 'offline' && <span className="text-sm text-red-400">Offline</span>}
         </div>
         <Server className="h-5 w-5 text-zinc-500" />
       </div>

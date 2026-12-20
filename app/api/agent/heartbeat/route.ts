@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
 import { verifyAgentToken, extractBearerToken, getTokenExpiresIn } from '@/lib/auth/jwt';
-import { recordDockerReachable } from '@/lib/agent/facts';
+import { recordHeartbeat } from '@/lib/alerts/host';
 import type { AgentHeartbeatRequest, AgentHeartbeatResponse, ApiResponse } from '@neon/shared';
 
 export async function POST(request: NextRequest) {
@@ -26,18 +25,9 @@ export async function POST(request: NextRequest) {
     const { serverId, serverName } = payload;
     const body: Partial<AgentHeartbeatRequest> = await request.json().catch(() => ({}));
 
-    // Update server status to online
-    await prisma.server.update({
-      where: { id: serverId },
-      data: {
-        status: 'online',
-      },
-    });
-
-    // Agents older than this field leave the stored value alone.
-    if (typeof body.dockerReachable === 'boolean') {
-      await recordDockerReachable(serverId, body.dockerReachable, new Date());
-    }
+    // Agents older than dockerReachable leave H2 alone.
+    const dockerReachable = typeof body.dockerReachable === 'boolean' ? body.dockerReachable : undefined;
+    await recordHeartbeat(serverId, serverName, dockerReachable);
 
     const tokenExpiresIn = getTokenExpiresIn(payload);
 

@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { getAlertRules } from '@/lib/data/alert-rules';
 import { serviceSubjectKey } from '@/lib/agent/services';
 import { openAlert, recordEvent, resolveAlert, type AlertSubject } from './engine';
+import { newServerMessage } from './host-rules';
 import {
   crashLoopsEnded,
   evaluateContainerReport,
@@ -135,6 +136,16 @@ async function applyContainerReport(
     });
   }
   if (server.containersSeenAt === null) {
+    // First sighting (docs/alerts.md section 6 notes): H6 instead of C6 and C7.
+    await recordEvent(
+      {
+        code: 'H6',
+        subject: { serverId, key: '', entityType: 'server' },
+        message: newServerMessage(serverName, containers.length),
+        at: now,
+      },
+      tx,
+    );
     await tx.server.update({ where: { id: serverId }, data: { containersSeenAt: now } });
   }
 }

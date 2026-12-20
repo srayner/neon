@@ -10,7 +10,7 @@ import { POST as containersReport } from './containers/route';
 
 // docs/alerts.md section 2: the facts an agent reports about itself, stored by
 // Neon. Runs against the dev database on a server created for this file and
-// deleted afterwards (its activity entries go with it).
+// deleted afterwards (its alerts and activity entries go with it).
 
 // Secrets for this process only; the routes sign and verify with the same one.
 process.env.JWT_SECRET = `vitest-${randomUUID()}`;
@@ -111,11 +111,12 @@ describe('heartbeat Docker reachability', () => {
   });
 });
 
-// Gaps in the agent's view of Docker become activity entries, once each.
-describe('Docker gaps', () => {
-  const gapActivities = () =>
-    prisma.activity.findMany({
-      where: { serverId, eventType: 'monitoring_gap' },
+// H3 Monitoring gap: each gap in the agent's view of Docker is sent once.
+describe('Docker gaps (H3)', () => {
+  const gapAlerts = () =>
+    prisma.alert.findMany({
+      where: { serverId, code: 'H3' },
+      include: { notifications: true, activities: true },
       orderBy: { id: 'asc' },
     });
 
@@ -123,27 +124,31 @@ describe('Docker gaps', () => {
     return dockerGaps(post('docker-gaps', { gaps }, asAgent()));
   }
 
-  it('records each gap with its times, and a resent gap only once', async () => {
+  it('sends H3 for each gap, saying how long, and a resent gap only once', async () => {
     const gaps = [
-      { from: '2026-11-25T14:02:00.000Z', to: '2026-11-25T14:05:30.000Z' },
+      { from: '2026-11-25T14:02:00.000Z', to: '2026-11-25T14:14:00.000Z' },
       { from: '2026-11-25T15:00:00.000Z', to: '2026-11-25T15:00:10.000Z' },
     ];
     expect((await send(gaps)).status).toBe(200);
     // Resent after a lost reply, the first in another ISO form of the same time.
-    expect((await send([{ from: '2026-11-25T14:02:00+00:00', to: '2026-11-25T14:05:30Z' }, gaps[1]])).status).toBe(200);
+    expect((await send([{ from: '2026-11-25T14:02:00+00:00', to: '2026-11-25T14:14:00Z' }, gaps[1]])).status).toBe(200);
 
-    const rows = await gapActivities();
-    expect(rows.map((r) => [r.type, r.entityType, r.message, r.metadata])).toEqual([
-      ['warning', 'server', 'Lost contact with Docker from 14:02 UTC on 25 Nov 2026 to 14:05 UTC on 25 Nov 2026', gaps[0]],
-      ['warning', 'server', 'Lost contact with Docker from 15:00 UTC on 25 Nov 2026 to 15:00 UTC on 25 Nov 2026', gaps[1]],
+    const alerts = await gapAlerts();
+    expect(alerts.map((a) => [a.kind, a.severity, a.status, a.message, a.openedAt.toISOString()])).toEqual([
+      ['event', 'warning', 'resolved', `${serverName}: lost contact with Docker for 12 min`, gaps[0].to],
+      ['event', 'warning', 'resolved', `${serverName}: lost contact with Docker for 10 s`, gaps[1].to],
     ]);
+    // One notification and one activity entry each.
+    expect(alerts.map((a) => [a.notifications.length, a.activities.length])).toEqual([[1, 1], [1, 1]]);
+    // The plain activity entry gaps used to create is gone.
+    expect(await prisma.activity.count({ where: { serverId, eventType: 'monitoring_gap' } })).toBe(0);
   });
 
-  it('records a gap sent twice at once only once', async () => {
+  it('sends H3 for a gap sent twice at once only once', async () => {
     const gap = { from: '2026-11-25T16:00:00.000Z', to: '2026-11-25T16:01:00.000Z' };
     const results = await Promise.all([send([gap]), send([gap])]);
     expect(results.map((r) => r.status)).toEqual([200, 200]);
-    expect((await gapActivities()).filter((r) => (r.metadata as { from: string }).from === gap.from)).toHaveLength(1);
+    expect((await gapAlerts()).filter((a) => a.openedAt.toISOString() === gap.to)).toHaveLength(1);
   });
 
   let validGapHour = 0;
@@ -155,22 +160,22 @@ describe('Docker gaps', () => {
     ['a time that is not a date', { from: 'yesterday', to: '2026-11-25T17:00:00Z' }],
     ['a gap ending before it starts (clock stepped back)', { from: '2026-11-25T17:00:00Z', to: '2026-11-25T16:00:00Z' }],
     ['not an object', 'gap'],
-  ])('accepts a batch with %s, recording only the valid gaps', async (_label, bad) => {
-    const before = (await gapActivities()).length;
+  ])('accepts a batch with %s, sending H3 only for the valid gaps', async (_label, bad) => {
+    const before = (await gapAlerts()).length;
     // A different valid gap for each row of the table.
     const hour = String(++validGapHour).padStart(2, '0');
     const valid = { from: `2026-11-26T${hour}:00:00.000Z`, to: `2026-11-26T${hour}:01:00.000Z` };
     expect((await send([bad, valid])).status).toBe(200);
 
-    const rows = await gapActivities();
-    expect(rows).toHaveLength(before + 1);
-    expect(rows.at(-1)!.metadata).toEqual(valid);
+    const alerts = await gapAlerts();
+    expect(alerts).toHaveLength(before + 1);
+    expect(alerts.at(-1)!.openedAt.toISOString()).toBe(valid.to);
   });
 
   it('rejects a request with no gaps array', async () => {
-    const before = (await gapActivities()).length;
+    const before = (await gapAlerts()).length;
     expect((await send(undefined)).status).toBe(400);
-    expect(await gapActivities()).toHaveLength(before);
+    expect(await gapAlerts()).toHaveLength(before);
   });
 
   it('rejects a request without a valid token', async () => {

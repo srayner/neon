@@ -62,15 +62,18 @@ describe('when an alert fails partway through a report', () => {
 
     // A new service (C6, recorded first) and web stopping (C1, which fails).
     const next = [container('db'), container('web', { status: 'exited', finishedAt: '2026-11-27T12:05:00.000Z', stopRequest: 'stop' })];
+    // The first report sent H6; the failed one must add nothing to it.
+    const alertsBefore = await prisma.alert.count({ where: { serverId: server.id } });
     failNextC1.armed = true;
     await expect(processContainerReport(server.id, server.name, next)).rejects.toThrow('database hiccup');
-    expect(await prisma.alert.count({ where: { serverId: server.id } })).toBe(0);
+    expect(await prisma.alert.count({ where: { serverId: server.id } })).toBe(alertsBefore);
     expect((await prisma.serviceState.findMany({ where: { serverId: server.id } })).map((s) => s.subjectKey)).toEqual([
       `compose:${project}:web`,
     ]);
 
     await processContainerReport(server.id, server.name, next);
-    const alerts = await prisma.alert.findMany({ where: { serverId: server.id }, orderBy: { id: 'asc' } });
+    // Container alerts only: the first report also sent H6.
+    const alerts = await prisma.alert.findMany({ where: { serverId: server.id, code: { startsWith: 'C' } }, orderBy: { id: 'asc' } });
     expect(alerts.map((a) => a.code)).toEqual(['C6', 'C1']);
   });
 });

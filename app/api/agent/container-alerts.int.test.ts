@@ -70,9 +70,10 @@ function container(over: Partial<ContainerInfo> = {}): ContainerInfo {
   };
 }
 
+// Container alerts only: a server's first report also sends H6 (tested in host-alerts.int.test.ts).
 const alertsFor = (serverId: number) =>
   prisma.alert.findMany({
-    where: { serverId },
+    where: { serverId, code: { startsWith: 'C' } },
     orderBy: { id: 'asc' },
     include: { notifications: { orderBy: { id: 'asc' } }, activities: { orderBy: { id: 'asc' } } },
   });
@@ -107,10 +108,10 @@ describe('a report through the endpoint', () => {
   });
 
   // Criterion 17: the server's first report seeds what Neon knows silently.
-  it('the first report sends nothing and marks the server as seen; the next one compares against it', async () => {
+  it('the first report sends only H6 and marks the server as seen; the next one compares against it', async () => {
     const { server, report } = await newServer();
     await report([container()]);
-    expect(await alertsFor(server.id)).toEqual([]);
+    expect((await prisma.alert.findMany({ where: { serverId: server.id } })).map((a) => a.code)).toEqual(['H6']);
     expect((await prisma.server.findUniqueOrThrow({ where: { id: server.id } })).containersSeenAt).not.toBeNull();
     expect(await prisma.serviceState.findMany({ where: { serverId: server.id } })).toEqual([
       expect.objectContaining({ subjectKey: `compose:${project}:web`, runningVersion: '0.17.6' }),

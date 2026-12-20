@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { registerServer } from "@/lib/alerts/host";
+import { hostDetails } from "@/lib/alerts/host-rules";
 import { signAgentToken, validateAgentSecret } from "@/lib/auth/jwt";
 import { Decimal } from "@prisma/client/runtime/library";
 import type {
@@ -42,37 +43,19 @@ export async function POST(request: NextRequest) {
       `[Agent Register] Registering agent: ${serverName} (v${agentVersion})`,
     );
 
-    // Upsert server record
-    const server = await prisma.server.upsert({
-      where: { name: serverName },
-      update: {
+    // Saves the server, sending H4 or H5 if its OS or Docker version changed.
+    const server = await registerServer(
+      serverName,
+      {
         hostname: serverInfo.hostname,
         cpuCores: serverInfo.cpuCores,
         totalMemoryGb: new Decimal(serverInfo.totalMemoryGb.toFixed(2)),
         totalDiskGb: new Decimal(serverInfo.totalDiskGb.toFixed(2)),
-        osName: serverInfo.osName,
         osVersion: serverInfo.osVersion,
-        osKernel: serverInfo.osKernel,
-        osArch: serverInfo.osArch,
-        dockerVersion: serverInfo.dockerVersion,
         heartbeatIntervalSeconds: heartbeatInterval(serverInfo.heartbeatIntervalSeconds),
-        status: "online",
       },
-      create: {
-        name: serverName,
-        hostname: serverInfo.hostname,
-        cpuCores: serverInfo.cpuCores,
-        totalMemoryGb: new Decimal(serverInfo.totalMemoryGb.toFixed(2)),
-        totalDiskGb: new Decimal(serverInfo.totalDiskGb.toFixed(2)),
-        osName: serverInfo.osName,
-        osVersion: serverInfo.osVersion,
-        osKernel: serverInfo.osKernel,
-        osArch: serverInfo.osArch,
-        dockerVersion: serverInfo.dockerVersion,
-        heartbeatIntervalSeconds: heartbeatInterval(serverInfo.heartbeatIntervalSeconds),
-        status: "online",
-      },
-    });
+      hostDetails(serverInfo),
+    );
 
     // Generate JWT token
     const token = await signAgentToken({

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CHECK_STEPS, runCheck, startRepeating } from "./check";
 import { resolveEndedCrashLoops } from "./containers";
+import { openOfflineAlerts } from "./host";
 import { GIVE_UP_AFTER_MS, isExpired, sendPendingNotifications } from "./notifications";
 
 // docs/alerts.md section 5: the scheduled check.
@@ -70,8 +71,8 @@ describe("runCheck", () => {
     expect(ran).toEqual(["crash loops", "send"]);
   });
 
-  it("resolves crash loops before sending, so a resolved C2 goes out in the same run", () => {
-    expect(CHECK_STEPS).toEqual([resolveEndedCrashLoops, sendPendingNotifications]);
+  it("opens H1 and resolves crash loops (C2) before sending, so they go out in the same run", () => {
+    expect(CHECK_STEPS).toEqual([openOfflineAlerts, resolveEndedCrashLoops, sendPendingNotifications]);
   });
 });
 

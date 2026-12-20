@@ -21,12 +21,6 @@ enum ContainerStatus {
   restarting
 }
 
-enum ServerStatus {
-  online
-  offline
-  maintenance
-}
-
 enum ServiceStatus {
   healthy
   degraded
@@ -115,7 +109,6 @@ model Server {
   name                  String          @unique
   hostname              String?
   ipAddress             String?         @map("ip_address")
-  status                ServerStatus    @default(online)
 
   // Specs (relatively static)
   cpuCores              Int?            @map("cpu_cores")
@@ -133,6 +126,8 @@ model Server {
 
   // Agent facts
   heartbeatIntervalSeconds Int?         @map("heartbeat_interval_seconds")
+  // Whether the server is offline is worked out from this (lib/alerts/offline.ts).
+  lastHeartbeatAt          DateTime?    @map("last_heartbeat_at")
   dockerReachable          Boolean?     @map("docker_reachable")
   dockerReachableChangedAt DateTime?    @map("docker_reachable_changed_at")
   // When Neon first processed this server's containers for alerts. Null means

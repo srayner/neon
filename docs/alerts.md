@@ -6,8 +6,8 @@ tested. It is the source of truth: the code and its tests must follow it.
 When behaviour needs to change, change this document first.
 
 **Status:** the alert engine (sections 4, 5 and 7.1), the agent's
-fact reporting (section 2) and the container alerts (C1 to C7) are built. The
-H, R and S alerts are not built yet.
+fact reporting (section 2), the container alerts (C1 to C7) and the host
+alerts (H1 to H6) are built. The R and S alerts are not built yet.
 
 ---
 
@@ -159,7 +159,6 @@ Next.js's startup hook (`instrumentation.ts`). It needs no separate cron job.
 Each run:
 
 1. Looks for servers whose heartbeats have stopped (H1, see section 7.3).
-   Not built yet.
 2. Resolves crash loops (C2) for services that have stayed up for the
    crash-loop window.
 3. Sends pending notifications.
@@ -224,10 +223,10 @@ that stopped most recently.
 |---|---|---|---|---|---|
 | H1 | Server offline | Condition | Neon stops receiving heartbeats from a server's agent | Heartbeats arrive again | Critical |
 | H2 | Docker unreachable | Condition | The agent is running but cannot talk to Docker | The agent can talk to Docker again | Critical |
-| H3 | Monitoring gap | Event | The agent, or its connection to Docker, was down for a while, so changes may have been missed. The message says how long. | — | Warning |
+| H3 | Monitoring gap | Event | The agent lost its connection to Docker for a while, so changes may have been missed. The message says how long. Sent for each gap the agent reports, even when H2 covered the same outage. | — | Warning |
 | H4 | OS version changed | Event | A server reports a different operating system version or kernel from before | — | Info |
 | H5 | Docker version changed | Event | A server reports a different Docker version from before | — | Info |
-| H6 | New server | Event | Neon hears from a server for the first time, e.g. "New server detected: server4 (12 containers)" | — | Info |
+| H6 | New server | Event | Neon processes a server's first container report, e.g. "New server detected: server4 (12 containers)" | — | Info |
 
 ### R: Server resources
 
@@ -254,6 +253,19 @@ that stopped most recently.
   version therefore sends, in order: C1 Container down, C1 resolved when the
   new container is running, and C7 Service version changed (e.g. "atlas
   0.17.6 → 0.17.7").
+- **The agent runs in Docker.** Stopping Docker stops the agent too, so
+  Neon sees no heartbeats: that is H1, not H2. H2 and H3 cover the agent
+  running but unable to use Docker, such as a hung daemon or a socket it
+  can't open. A downtime of the agent or its host is covered by H1 alone; a
+  shorter one than H1's threshold sends nothing, as the agent reads every
+  container again when it starts.
+- **H4 and H5** compare each registration with the stored values: the host's
+  OS (as Docker reports it, e.g. "Ubuntu 24.04.1 LTS"), kernel and Docker
+  version. The agent's own container release is not the host's and is never
+  compared. The agent reads the host's details from Docker; when it can't
+  (no Docker version, or "Unknown"), the registration keeps the stored
+  details and sends nothing. A value Neon didn't have before (a new server,
+  or an agent too old to send it) has nothing to compare with either.
 - **First sighting.** The first time Neon hears from a server (typically when
   the agent is installed on a new server), it sends H6 and records the
   server's OS version, Docker version, containers and service versions
@@ -342,7 +354,7 @@ These apply to every server.
 |---|---|---|
 | Crash loop: number of crashes | 3 | C2 |
 | Crash loop: time window | 5 minutes | C2 opens when the service crashes this many times within the window, and resolves when it has stayed up for the window |
-| Missed heartbeats before a server is offline | 5 | H1 |
+| Missed heartbeats before a server is offline | 5 (at least 2) | H1 |
 | How long memory or CPU must stay high | 10 minutes | R2, R3 |
 
 ### 7.2 Alert thresholds (server details page)
@@ -363,16 +375,24 @@ for that server.
   opens when no heartbeat has arrived for the number of missed heartbeats
   times that server's interval (5 minutes at the defaults), and resolves when
   a heartbeat arrives.
-  - Neon records the time each heartbeat arrives.
+  - The agent waits a full interval after each heartbeat finishes before
+    sending the next, so heartbeats arrive slightly more than one interval
+    apart. That is why missed heartbeats must be at least 2: at 1, H1 would
+    open and resolve on a healthy server.
+  - Neon records the time each heartbeat arrives. Servers whose agent sent
+    no interval (older than 0.6.0) are taken to use 60 seconds.
   - Because H1 opens when something does *not* happen, the scheduled check
     (section 5) looks at every server every 30 seconds.
   - Missed heartbeats are counted from whichever is later: the last heartbeat
-    or the time Neon started. Neon only counts heartbeats it missed while it
+    (or, for a server that hasn't sent one yet, when Neon added it) or the
+    time Neon started. Neon only counts heartbeats it missed while it
     was running to receive them, so a restart of Neon itself does not raise
     H1 for every server.
-  - The first build must confirm the check runs in Neon's production image
-    (standalone output, `node server.js`). The Next.js documentation does not
-    say.
+  - The pages show a server as Offline by this same rule, or while its H1 is
+    open (one function, `lib/alerts/offline.ts`). So after a restart of Neon a
+    server that was offline still shows Offline, and the label and H1 can
+    only disagree for up to 30 seconds while the check catches up. Neon
+    stores no status.
 - **R1.** Opens on the first reading above the disk threshold and resolves on
   the first reading below it. Disk usage changes slowly, and a filling disk
   should not wait.

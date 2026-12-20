@@ -9,9 +9,11 @@ import { getStats } from '@/lib/data/stats';
 import { listServers } from '@/lib/data/servers';
 import { listRecentActivities } from '@/lib/data/activities';
 
-type ServerHealth = 'healthy' | 'warning' | 'critical';
+type ServerHealth = 'healthy' | 'warning' | 'critical' | 'offline';
 
-function getServerHealth(cpu?: number, memory?: number): ServerHealth {
+// An offline server's metrics are its last ones, so they don't decide its health.
+function getServerHealth(status: 'online' | 'offline', cpu?: number, memory?: number): ServerHealth {
+  if (status === 'offline') return 'offline';
   if (!cpu || !memory) return 'healthy';
   if (cpu >= 80 || memory >= 85) return 'critical';
   if (cpu >= 60 || memory >= 70) return 'warning';
@@ -146,7 +148,7 @@ export default async function Dashboard() {
                   key={server.id}
                   id={server.id}
                   name={server.name}
-                  status={getServerHealth(server.cpu, server.memory)}
+                  status={getServerHealth(server.status, server.cpu, server.memory)}
                   containerCount={server.containerCount}
                   cpu={server.cpu}
                   memory={server.memory}

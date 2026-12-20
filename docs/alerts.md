@@ -6,8 +6,9 @@ tested. It is the source of truth: the code and its tests must follow it.
 When behaviour needs to change, change this document first.
 
 **Status:** the alert engine (sections 4, 5 and 7.1), the agent's
-fact reporting (section 2), the container alerts (C1 to C7) and the host
-alerts (H1 to H6) are built. The R and S alerts are not built yet.
+fact reporting (section 2), the container alerts (C1 to C7), the host
+alerts (H1 to H6) and the resource alerts (R1 to R3) are built. The S alerts
+are not built yet.
 
 ---
 
@@ -394,12 +395,27 @@ for that server.
     only disagree for up to 30 seconds while the check catches up. Neon
     stores no status.
 - **R1.** Opens on the first reading above the disk threshold and resolves on
-  the first reading below it. Disk usage changes slowly, and a filling disk
-  should not wait.
+  the first reading at or below it. Disk usage changes slowly, and a filling
+  disk should not wait.
 - **R2 and R3.** Open when every reading has been above the threshold for the
-  set time, and resolve when every reading has been below it for the same
-  time. Waiting in both directions stops a value hovering around the
+  set time, and resolve when every reading has been at or below it for the
+  same time. Waiting in both directions stops a value hovering around the
   threshold from sending repeated alerts.
+  - "For the set time" means the latest reading taken at or before the set
+    time ago, and every reading since. Until a server has a reading that old
+    (a new server), R2 and R3 stay as they are.
+- **Readings, not arrivals.** Each reading is judged at the time the agent
+  took it, so readings the agent kept while it couldn't reach Neon count at
+  their own times, and the notification gives the time of the reading that
+  made the change. While no readings arrive (a server offline), the R alerts
+  neither open nor resolve.
+- **Changing a threshold** applies from the next reading, judged against the
+  readings Neon already has: lowering the CPU threshold below usage that has
+  been above it for the set time opens R3 on the next reading. Clearing a
+  threshold turns the alert off and resolves it if it is open.
+- **Disk usage** is the total across every filesystem the agent sees, as
+  Neon shows it. One full filesystem can be hidden by a large empty one, so
+  R1 may not fire for it.
 
 ---
 

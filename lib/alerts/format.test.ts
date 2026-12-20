@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatNotification, ntfyPriority } from "./format";
+import { resourceMessage } from "./resource-rules";
 
 // docs/alerts.md section 4: each severity's ntfy priority.
 describe("ntfyPriority", () => {
@@ -37,5 +38,18 @@ describe("formatNotification", () => {
 
     expect(title).toBe("Resolved: C1 Container down");
     expect(body).toBe("Resolved: atlas down at 14:09 UTC on 15 Jul 2026");
+  });
+
+  // R1 to R3: the server, the reading and the threshold.
+  it("gives a resource alert's reading and threshold", () => {
+    const { title, body } = formatNotification({
+      code: "R1",
+      message: resourceMessage("atlas", "R1", 92, 90),
+      kind: "opened",
+      at: new Date("2026-12-20T14:02:00Z"),
+    });
+
+    expect(title).toBe("R1 Disk nearly full");
+    expect(body).toBe("atlas disk 92% (threshold 90%) at 14:02 UTC on 20 Dec 2026");
   });
 });

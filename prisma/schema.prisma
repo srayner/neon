@@ -140,6 +140,12 @@ model Server {
   currentDiskPercent    Decimal?        @map("current_disk_percent") @db.Decimal(5, 2)
   lastMetricsAt         DateTime?       @map("last_metrics_at")
 
+  // Resource alert thresholds in percent (docs/alerts.md section 7.2): R1
+  // disk, R2 memory, R3 CPU. Null turns that alert off for this server.
+  diskThresholdPercent   Int?           @default(90) @map("disk_threshold_percent")
+  memoryThresholdPercent Int?           @default(90) @map("memory_threshold_percent")
+  cpuThresholdPercent    Int?           @default(90) @map("cpu_threshold_percent")
+
   // Metadata
   createdAt             DateTime        @default(now()) @map("created_at")
   updatedAt             DateTime        @updatedAt @map("updated_at")

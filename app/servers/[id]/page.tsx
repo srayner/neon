@@ -17,8 +17,10 @@ import {
   Network,
   ArrowRight,
   ListChecks,
+  BellRing,
 } from "lucide-react";
 import { DeleteServerButton } from "./components/DeleteServerButton";
+import { ResourceThresholdsForm } from "./components/ResourceThresholdsForm";
 import { getServerDetail } from "@/lib/data/servers";
 
 type ServiceType =
@@ -450,6 +452,18 @@ export default async function ServerDetailPage({ params }: PageProps) {
               Last updated: {server.lastMetricsAt.toLocaleString()}
             </p>
           )}
+        </div>
+
+        {/* Alert Thresholds Section */}
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">
+          <h2 className="text-lg font-semibold text-zinc-100 mb-1 flex items-center gap-2">
+            <BellRing className="h-5 w-5 text-amber-400" />
+            Alert Thresholds
+          </h2>
+          <p className="mb-4 text-sm text-zinc-500">
+            For this server only. Leave one blank to turn that alert off.
+          </p>
+          <ResourceThresholdsForm serverId={server.id} initialThresholds={server.thresholds} />
         </div>
 
         {/* Services Section */}
